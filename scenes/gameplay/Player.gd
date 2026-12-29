@@ -1,7 +1,9 @@
 extends Area2D
 
 const RunStateScript = preload("res://scripts/core/RunState.gd")
+const AudioManagerScript = preload("res://autoload/AudioManager.gd")
 const RUN_STATE_NODE_NAME: String = "RunState"
+const AUDIO_MANAGER_NODE_NAME: String = "AudioManager"
 
 signal health_changed(current_hp: int, max_hp: int)
 signal died()
@@ -26,6 +28,7 @@ var _damage_bonus: int = 0
 var _fire_rate_level: int = 0
 var _max_hp_bonus: int = 0
 var _run_state: RunStateScript = null
+var _audio_manager: AudioManagerScript = null
 
 func _ready() -> void:
 	_screen_width = get_viewport_rect().size.x
@@ -47,6 +50,7 @@ func _exit_tree() -> void:
 	if is_instance_valid(_run_state) and _run_state.stats_updated.is_connected(_on_run_state_stats_updated):
 		_run_state.stats_updated.disconnect(_on_run_state_stats_updated)
 	_run_state = null
+	_audio_manager = null
 
 func get_effective_fire_interval() -> float:
 	var clamped_min: float = maxf(min_fire_interval, 0.05)
@@ -78,6 +82,18 @@ func _get_run_state() -> RunStateScript:
 	if is_instance_valid(run_state_node) and run_state_node is RunStateScript:
 		_run_state = run_state_node as RunStateScript
 		return _run_state
+	return null
+
+func _get_audio_manager() -> AudioManagerScript:
+	if is_instance_valid(_audio_manager):
+		return _audio_manager
+	var tree: SceneTree = get_tree()
+	if tree == null or tree.root == null:
+		return null
+	var audio_node: Node = tree.root.get_node_or_null(AUDIO_MANAGER_NODE_NAME)
+	if is_instance_valid(audio_node) and audio_node is AudioManagerScript:
+		_audio_manager = audio_node as AudioManagerScript
+		return _audio_manager
 	return null
 
 func _connect_run_state() -> void:
@@ -195,3 +211,8 @@ func _shoot() -> void:
 		tree.root.add_child(bullet)
 	else:
 		bullet.queue_free()
+		return
+
+	var audio_manager: AudioManagerScript = _get_audio_manager()
+	if audio_manager != null:
+		audio_manager.play_sfx(AudioManagerScript.SFX_SHOOT)

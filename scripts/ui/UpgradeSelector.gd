@@ -1,7 +1,9 @@
 extends CanvasLayer
 
 const RunStateScript = preload("res://scripts/core/RunState.gd")
+const AudioManagerScript = preload("res://autoload/AudioManager.gd")
 const RUN_STATE_NODE_NAME: String = "RunState"
+const AUDIO_MANAGER_NODE_NAME: String = "AudioManager"
 
 signal upgrade_selected(upgrade_id: String)
 
@@ -22,6 +24,7 @@ class UpgradeOption extends RefCounted:
 @export var option_buttons: Array[Button] = []
 
 var _run_state: RunStateScript = null
+var _audio_manager: AudioManagerScript = null
 var _options: Array[UpgradeOption] = []
 var _connected_buttons: Array[Button] = []
 var _button_callbacks: Array[Callable] = []
@@ -53,6 +56,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	_disconnect_run_state()
 	_disconnect_option_buttons()
+	_audio_manager = null
 	_pending_levels.clear()
 	_active_level = 1
 	_is_open = false
@@ -81,6 +85,7 @@ func open_for_level(new_level: int) -> void:
 	_update_ui_for_level(_active_level)
 	_set_selector_visible(true)
 	_pause_gameplay()
+	_play_sfx(AudioManagerScript.SFX_LEVEL_UP)
 
 
 func close() -> void:
@@ -111,6 +116,7 @@ func select_upgrade(upgrade_id: String) -> bool:
 	else:
 		_close_selector()
 
+	_play_sfx(AudioManagerScript.SFX_UPGRADE_SELECT)
 	upgrade_selected.emit(upgrade_id)
 	return true
 
@@ -200,6 +206,25 @@ func _get_run_state() -> RunStateScript:
 		_run_state = run_state_node as RunStateScript
 		return _run_state
 	return null
+
+
+func _get_audio_manager() -> AudioManagerScript:
+	if is_instance_valid(_audio_manager):
+		return _audio_manager
+	var tree: SceneTree = get_tree()
+	if tree == null or tree.root == null:
+		return null
+	var audio_node: Node = tree.root.get_node_or_null(AUDIO_MANAGER_NODE_NAME)
+	if is_instance_valid(audio_node) and audio_node is AudioManagerScript:
+		_audio_manager = audio_node as AudioManagerScript
+		return _audio_manager
+	return null
+
+
+func _play_sfx(sfx_id: StringName) -> void:
+	var audio_manager: AudioManagerScript = _get_audio_manager()
+	if audio_manager != null:
+		audio_manager.play_sfx(sfx_id)
 
 
 func _connect_run_state() -> void:

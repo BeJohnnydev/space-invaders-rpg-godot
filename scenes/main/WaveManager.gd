@@ -1,7 +1,9 @@
 extends Node2D
 
 const RunStateScript = preload("res://scripts/core/RunState.gd")
+const AudioManagerScript = preload("res://autoload/AudioManager.gd")
 const RUN_STATE_NODE_NAME: String = "RunState"
+const AUDIO_MANAGER_NODE_NAME: String = "AudioManager"
 
 @export var enemy_scene: PackedScene
 @export var columns: int = 5
@@ -21,6 +23,7 @@ var _wave_number: int = 1
 var _spawning_next_wave: bool = false
 var _is_reloading: bool = false
 var _run_state: RunStateScript = null
+var _audio_manager: AudioManagerScript = null
 
 func _ready() -> void:
 	_is_reloading = false
@@ -35,6 +38,7 @@ func _exit_tree() -> void:
 	if is_instance_valid(_run_state) and _run_state.wave_changed.is_connected(_on_run_state_wave_changed):
 		_run_state.wave_changed.disconnect(_on_run_state_wave_changed)
 	_run_state = null
+	_audio_manager = null
 
 func _get_run_state() -> RunStateScript:
 	if is_instance_valid(_run_state):
@@ -46,6 +50,18 @@ func _get_run_state() -> RunStateScript:
 	if is_instance_valid(run_state_node) and run_state_node is RunStateScript:
 		_run_state = run_state_node as RunStateScript
 		return _run_state
+	return null
+
+func _get_audio_manager() -> AudioManagerScript:
+	if is_instance_valid(_audio_manager):
+		return _audio_manager
+	var tree: SceneTree = get_tree()
+	if tree == null or tree.root == null:
+		return null
+	var audio_node: Node = tree.root.get_node_or_null(AUDIO_MANAGER_NODE_NAME)
+	if is_instance_valid(audio_node) and audio_node is AudioManagerScript:
+		_audio_manager = audio_node as AudioManagerScript
+		return _audio_manager
 	return null
 
 func _connect_run_state() -> void:
@@ -152,6 +168,10 @@ func _physics_process(delta: float) -> void:
 func _on_enemy_died(xp: int, _pos: Vector2) -> void:
 	if _is_reloading:
 		return
+
+	var audio_manager: AudioManagerScript = _get_audio_manager()
+	if audio_manager != null:
+		audio_manager.play_sfx(AudioManagerScript.SFX_ENEMY_EXPLOSION)
 
 	var run_state: RunStateScript = _get_run_state()
 	if run_state != null:
