@@ -42,7 +42,11 @@ func _ready() -> void:
 	_resolve_node_references()
 	_connect_option_buttons()
 	_connect_run_state()
-	if not _is_open:
+	if _is_open:
+		_update_ui_for_level(_active_level)
+		_set_selector_visible(true)
+		_pause_gameplay()
+	else:
 		_set_selector_visible(false)
 
 
@@ -50,6 +54,7 @@ func _exit_tree() -> void:
 	_disconnect_run_state()
 	_disconnect_option_buttons()
 	_pending_levels.clear()
+	_active_level = 1
 	_is_open = false
 	_unpause_gameplay()
 
@@ -166,6 +171,12 @@ func _connect_option_buttons() -> void:
 		_connected_buttons.append(button)
 		_button_callbacks.append(callback)
 
+	if _connected_buttons.size() < _options.size():
+		push_warning(
+			"UpgradeSelector: Connected %d of %d upgrade option buttons; check option_buttons exports or OptionButton1..%d nodes."
+			% [_connected_buttons.size(), _options.size(), _options.size()]
+		)
+
 
 func _disconnect_option_buttons() -> void:
 	var pair_count: int = mini(_connected_buttons.size(), _button_callbacks.size())
@@ -199,16 +210,27 @@ func _connect_run_state() -> void:
 
 	if not run_state.level_up.is_connected(_on_run_state_level_up):
 		run_state.level_up.connect(_on_run_state_level_up)
+	if not run_state.xp_changed.is_connected(_on_run_state_xp_changed):
+		run_state.xp_changed.connect(_on_run_state_xp_changed)
 
 
 func _disconnect_run_state() -> void:
-	if is_instance_valid(_run_state) and _run_state.level_up.is_connected(_on_run_state_level_up):
-		_run_state.level_up.disconnect(_on_run_state_level_up)
+	if is_instance_valid(_run_state):
+		if _run_state.level_up.is_connected(_on_run_state_level_up):
+			_run_state.level_up.disconnect(_on_run_state_level_up)
+		if _run_state.xp_changed.is_connected(_on_run_state_xp_changed):
+			_run_state.xp_changed.disconnect(_on_run_state_xp_changed)
 	_run_state = null
 
 
 func _on_run_state_level_up(new_level: int) -> void:
 	open_for_level(new_level)
+
+
+func _on_run_state_xp_changed(current_xp: int, _xp_required: int, current_level: int) -> void:
+	if current_level < _active_level or (current_level <= 1 and current_xp == 0):
+		_active_level = 1
+		close()
 
 
 func _on_option_button_pressed(upgrade_id: String) -> void:
