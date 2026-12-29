@@ -119,7 +119,7 @@ func play_music(id: StringName, force_restart: bool = false) -> void:
 	if not is_instance_valid(_music_player):
 		return
 
-	if not force_restart and _current_music_id == id and _music_player.playing:
+	if not force_restart and _current_music_id == id and (_music_player.playing or _music_player.stream_paused):
 		return
 
 	var stream: AudioStream = _resolve_music_stream(id)
@@ -132,11 +132,12 @@ func play_music(id: StringName, force_restart: bool = false) -> void:
 	_music_player.stream = stream
 	_music_player.volume_db = _compute_music_player_volume_db(resolved_bus)
 	_music_player.play()
+	_music_player.stream_paused = _should_pause_music_fallback(resolved_bus)
 
 
 func stop_music() -> void:
 	_current_music_id = &""
-	if is_instance_valid(_music_player) and _music_player.playing:
+	if is_instance_valid(_music_player) and (_music_player.playing or _music_player.stream_paused):
 		_music_player.stop()
 
 
@@ -223,6 +224,16 @@ func get_current_music_id() -> StringName:
 
 
 func refresh_bus_assignments() -> void:
+	for bus_name: StringName in _bus_muted_states:
+		var bus_index: int = AudioServer.get_bus_index(bus_name)
+		if bus_index >= 0:
+			AudioServer.set_bus_mute(bus_index, _bus_muted_states[bus_name])
+
+	for bus_name: StringName in _bus_volume_linear:
+		var bus_index: int = AudioServer.get_bus_index(bus_name)
+		if bus_index >= 0:
+			AudioServer.set_bus_volume_db(bus_index, _linear_to_safe_db(_bus_volume_linear[bus_name]))
+
 	var sfx_bus: StringName = _resolve_output_bus(BUS_SFX)
 	for player: AudioStreamPlayer in _sfx_players:
 		if is_instance_valid(player):
@@ -432,11 +443,16 @@ func _compute_music_player_volume_db(resolved_bus: StringName) -> float:
 	return _compute_fallback_volume_db(BUS_MUSIC, resolved_bus)
 
 
+func _should_pause_music_fallback(resolved_bus: StringName) -> bool:
+	return resolved_bus != BUS_MUSIC and _is_effective_bus_muted(BUS_MUSIC)
+
+
 func _apply_fallback_audio_state() -> void:
 	if is_instance_valid(_music_player):
 		var resolved_music_bus: StringName = _resolve_output_bus(BUS_MUSIC)
 		_music_player.bus = resolved_music_bus
 		_music_player.volume_db = _compute_music_player_volume_db(resolved_music_bus)
+		_music_player.stream_paused = _should_pause_music_fallback(resolved_music_bus)
 
 	var resolved_sfx_bus: StringName = _resolve_output_bus(BUS_SFX)
 	var sfx_volume_db: float = _compute_fallback_volume_db(BUS_SFX, resolved_sfx_bus)
