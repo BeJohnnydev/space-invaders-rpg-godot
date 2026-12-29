@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dbnf4vj0biuii"]
 
 [ext_resource type="Script" uid="uid://bh6cjq4bgb8qd" path="res://scenes/gameplay/Player.gd" id="1_bhkul"]
-[ext_resource type="PackedScene" uid="uid://copd4evy1rknm" path="res://scenes/gameplay/bullet.tscn" id="2_8crka"]
+[ext_resource type="PackedScene" uid="uid://cu0qmjlhkx81k" path="res://scenes/gameplay/Bullet.tscn" id="2_8crka"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ec8i2"]
 size = Vector2(80, 80)
