@@ -169,8 +169,11 @@ func _shoot() -> void:
 	if bullet_scene == null:
 		return
 
-	var bullet: Node2D = bullet_scene.instantiate() as Node2D
+	var instance: Node = bullet_scene.instantiate()
+	var bullet: Node2D = instance as Node2D
 	if bullet == null:
+		if is_instance_valid(instance):
+			instance.free()
 		push_warning("Player: bullet_scene did not instantiate a Node2D.")
 		return
 

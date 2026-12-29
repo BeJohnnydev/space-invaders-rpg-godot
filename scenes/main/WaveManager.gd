@@ -16,6 +16,7 @@ const RUN_STATE_NODE_NAME: String = "RunState"
 
 var _direction: float = 1.0
 var _screen_width: float = 1080.0
+var _base_move_speed: float = 160.0
 var _wave_number: int = 1
 var _spawning_next_wave: bool = false
 var _is_reloading: bool = false
@@ -23,6 +24,7 @@ var _run_state: RunStateScript = null
 
 func _ready() -> void:
 	_is_reloading = false
+	_base_move_speed = move_speed
 	_screen_width = get_viewport_rect().size.x
 	if enemy_scene == null:
 		enemy_scene = load("res://scenes/gameplay/Enemy.tscn") as PackedScene
@@ -50,13 +52,19 @@ func _connect_run_state() -> void:
 	var run_state: RunStateScript = _get_run_state()
 	if run_state != null:
 		_wave_number = run_state.wave
+		_update_move_speed_for_wave(_wave_number)
 		if not run_state.wave_changed.is_connected(_on_run_state_wave_changed):
 			run_state.wave_changed.connect(_on_run_state_wave_changed)
 	else:
 		push_warning("WaveManager: RunState autoload is unavailable; using local wave counter.")
 
+func _update_move_speed_for_wave(target_wave: int) -> void:
+	var wave_index: int = maxi(target_wave - 1, 0)
+	move_speed = _base_move_speed + float(wave_index) * speed_increment_per_wave
+
 func _on_run_state_wave_changed(new_wave: int) -> void:
 	_wave_number = new_wave
+	_update_move_speed_for_wave(_wave_number)
 
 func _get_active_enemies() -> Array[Area2D]:
 	var active: Array[Area2D] = []
@@ -70,17 +78,24 @@ func spawn_wave() -> void:
 		push_warning("WaveManager: enemy_scene is null.")
 		return
 
+	if rows <= 0 or columns <= 0:
+		push_warning("WaveManager: rows and columns must be greater than 0.")
+		return
+
 	_direction = 1.0
-	_spawning_next_wave = false
 	_is_reloading = false
 
 	var start_x: float = (_screen_width - (columns - 1) * spacing_x) / 2.0
 	var start_y: float = 220.0
+	var spawned_count: int = 0
 
 	for r: int in range(rows):
 		for c: int in range(columns):
-			var enemy: Area2D = enemy_scene.instantiate() as Area2D
+			var instance: Node = enemy_scene.instantiate()
+			var enemy: Area2D = instance as Area2D
 			if enemy == null:
+				if is_instance_valid(instance):
+					instance.free()
 				push_warning("WaveManager: enemy_scene did not instantiate an Area2D.")
 				continue
 			enemy.position = Vector2(start_x + c * spacing_x, start_y + r * spacing_y)
@@ -92,6 +107,12 @@ func spawn_wave() -> void:
 			else:
 				push_warning("WaveManager: Spawned enemy does not define a 'died' signal.")
 			add_child(enemy)
+			spawned_count += 1
+
+	if spawned_count > 0:
+		_spawning_next_wave = false
+	else:
+		push_warning("WaveManager: No enemies were spawned for wave %d." % _wave_number)
 
 func _physics_process(delta: float) -> void:
 	if _is_reloading:
@@ -152,20 +173,21 @@ func _on_enemy_died(xp: int, _pos: Vector2) -> void:
 		return
 
 	if _get_active_enemies().is_empty():
+		if enemy_scene == null:
+			push_warning("WaveManager: enemy_scene is null; cannot advance or spawn next wave.")
+			return
+		if rows <= 0 or columns <= 0:
+			push_warning("WaveManager: rows and columns must be greater than 0; cannot advance or spawn next wave.")
+			return
 		_spawning_next_wave = true
 		var cleared_wave: int = _wave_number
-		var wave_advanced: bool = false
 		var current_run_state: RunStateScript = _get_run_state()
 		if current_run_state != null:
-			var previous_run_wave: int = current_run_state.wave
 			current_run_state.advance_wave()
 			_wave_number = current_run_state.wave
-			wave_advanced = current_run_state.wave > previous_run_wave
 		else:
 			push_warning("WaveManager: RunState autoload is unavailable; advancing local wave counter only.")
 			_wave_number += 1
-			wave_advanced = _wave_number > cleared_wave
-		if wave_advanced:
-			move_speed += speed_increment_per_wave
+		_update_move_speed_for_wave(_wave_number)
 		print("Wave %d cleared! Spawning wave %d..." % [cleared_wave, _wave_number])
 		spawn_wave()

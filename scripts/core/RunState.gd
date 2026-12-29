@@ -111,7 +111,10 @@ func _update_best_records() -> void:
 	if wave <= best_wave and level <= best_level:
 		return
 
-	var updated: Dictionary[String, int] = SaveSystem.update_best_records(wave, level)
+	var updated: Dictionary[String, int] = SaveSystem.update_best_records(
+		maxi(wave, best_wave),
+		maxi(level, best_level)
+	)
 	if updated.has(SaveSystem.KEY_BEST_WAVE):
 		best_wave = updated[SaveSystem.KEY_BEST_WAVE]
 	if updated.has(SaveSystem.KEY_BEST_LEVEL):
