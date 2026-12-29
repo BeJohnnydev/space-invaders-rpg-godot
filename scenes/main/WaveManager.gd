@@ -18,9 +18,11 @@ var _direction: float = 1.0
 var _screen_width: float = 1080.0
 var _wave_number: int = 1
 var _spawning_next_wave: bool = false
+var _is_reloading: bool = false
 var _run_state: RunStateScript = null
 
 func _ready() -> void:
+	_is_reloading = false
 	_screen_width = get_viewport_rect().size.x
 	if enemy_scene == null:
 		enemy_scene = load("res://scenes/gameplay/Enemy.tscn") as PackedScene
@@ -70,6 +72,7 @@ func spawn_wave() -> void:
 
 	_direction = 1.0
 	_spawning_next_wave = false
+	_is_reloading = false
 
 	var start_x: float = (_screen_width - (columns - 1) * spacing_x) / 2.0
 	var start_y: float = 220.0
@@ -91,6 +94,9 @@ func spawn_wave() -> void:
 			add_child(enemy)
 
 func _physics_process(delta: float) -> void:
+	if _is_reloading:
+		return
+
 	var enemies: Array[Area2D] = _get_active_enemies()
 	if enemies.is_empty():
 		return
@@ -104,6 +110,7 @@ func _physics_process(delta: float) -> void:
 		if enemy.position.x > _screen_width - edge_margin or enemy.position.x < edge_margin:
 			hit_edge = true
 		if enemy.position.y >= lose_y_limit:
+			_is_reloading = true
 			print("GAME OVER - Enemies reached the player!")
 			var run_state: RunStateScript = _get_run_state()
 			if run_state != null:
@@ -122,6 +129,9 @@ func _physics_process(delta: float) -> void:
 				enemy.position.x = clampf(enemy.position.x, edge_margin, _screen_width - edge_margin)
 
 func _on_enemy_died(xp: int, _pos: Vector2) -> void:
+	if _is_reloading:
+		return
+
 	var run_state: RunStateScript = _get_run_state()
 	if run_state != null:
 		run_state.add_xp(xp)
@@ -138,7 +148,7 @@ func _on_enemy_died(xp: int, _pos: Vector2) -> void:
 
 	await tree.process_frame
 
-	if not is_instance_valid(self) or not is_inside_tree() or _spawning_next_wave:
+	if not is_instance_valid(self) or not is_inside_tree() or _is_reloading or _spawning_next_wave:
 		return
 
 	if _get_active_enemies().is_empty():

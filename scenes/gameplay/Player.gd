@@ -64,6 +64,8 @@ func take_damage(amount: int) -> void:
 	current_hp = maxi(current_hp - amount, 0)
 	health_changed.emit(current_hp, max_hp)
 	if current_hp <= 0:
+		if is_instance_valid(shoot_timer):
+			shoot_timer.stop()
 		died.emit()
 
 func _get_run_state() -> RunStateScript:
@@ -108,7 +110,7 @@ func _apply_run_state_modifiers(is_initial: bool = false) -> void:
 		current_hp = max_hp
 	else:
 		var max_hp_delta: int = max_hp - previous_max_hp
-		if max_hp_delta > 0:
+		if max_hp_delta > 0 and current_hp > 0:
 			current_hp = clampi(current_hp + max_hp_delta, 0, max_hp)
 		else:
 			current_hp = clampi(current_hp, 0, max_hp)

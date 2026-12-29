@@ -7,6 +7,8 @@ const KEY_BEST_LEVEL: String = "best_level"
 
 const DEFAULT_BEST_WAVE: int = 1
 const DEFAULT_BEST_LEVEL: int = 1
+const MIN_BEST_WAVE: int = 1
+const MIN_BEST_LEVEL: int = 1
 
 
 static func get_default_data() -> Dictionary[String, int]:
@@ -52,16 +54,16 @@ static func load_data(path: String = SAVE_PATH) -> Dictionary[String, int]:
 
 	var parsed_dict: Dictionary = parsed_data
 	var result: Dictionary[String, int] = {
-		KEY_BEST_WAVE: _extract_non_negative_int(parsed_dict, KEY_BEST_WAVE, DEFAULT_BEST_WAVE),
-		KEY_BEST_LEVEL: _extract_non_negative_int(parsed_dict, KEY_BEST_LEVEL, DEFAULT_BEST_LEVEL),
+		KEY_BEST_WAVE: _extract_positive_int(parsed_dict, KEY_BEST_WAVE, DEFAULT_BEST_WAVE, MIN_BEST_WAVE),
+		KEY_BEST_LEVEL: _extract_positive_int(parsed_dict, KEY_BEST_LEVEL, DEFAULT_BEST_LEVEL, MIN_BEST_LEVEL),
 	}
 	return result
 
 
 static func save_data(data: Dictionary, path: String = SAVE_PATH) -> bool:
 	var payload: Dictionary[String, int] = {
-		KEY_BEST_WAVE: _extract_non_negative_int(data, KEY_BEST_WAVE, DEFAULT_BEST_WAVE),
-		KEY_BEST_LEVEL: _extract_non_negative_int(data, KEY_BEST_LEVEL, DEFAULT_BEST_LEVEL),
+		KEY_BEST_WAVE: _extract_positive_int(data, KEY_BEST_WAVE, DEFAULT_BEST_WAVE, MIN_BEST_WAVE),
+		KEY_BEST_LEVEL: _extract_positive_int(data, KEY_BEST_LEVEL, DEFAULT_BEST_LEVEL, MIN_BEST_LEVEL),
 	}
 
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
@@ -80,19 +82,19 @@ static func save_data(data: Dictionary, path: String = SAVE_PATH) -> bool:
 
 static func save_records(best_wave: int, best_level: int, path: String = SAVE_PATH) -> bool:
 	var payload: Dictionary[String, int] = {
-		KEY_BEST_WAVE: maxi(best_wave, 0),
-		KEY_BEST_LEVEL: maxi(best_level, 0),
+		KEY_BEST_WAVE: maxi(best_wave, MIN_BEST_WAVE),
+		KEY_BEST_LEVEL: maxi(best_level, MIN_BEST_LEVEL),
 	}
 	return save_data(payload, path)
 
 
 static func update_best_records(wave: int, level: int, path: String = SAVE_PATH) -> Dictionary[String, int]:
 	var current: Dictionary[String, int] = load_data(path)
-	var current_best_wave: int = current[KEY_BEST_WAVE]
-	var current_best_level: int = current[KEY_BEST_LEVEL]
+	var current_best_wave: int = maxi(current[KEY_BEST_WAVE], MIN_BEST_WAVE)
+	var current_best_level: int = maxi(current[KEY_BEST_LEVEL], MIN_BEST_LEVEL)
 
-	var new_best_wave: int = maxi(current_best_wave, maxi(wave, 0))
-	var new_best_level: int = maxi(current_best_level, maxi(level, 0))
+	var new_best_wave: int = maxi(current_best_wave, maxi(wave, MIN_BEST_WAVE))
+	var new_best_level: int = maxi(current_best_level, maxi(level, MIN_BEST_LEVEL))
 
 	var updated: Dictionary[String, int] = {
 		KEY_BEST_WAVE: new_best_wave,
@@ -105,24 +107,36 @@ static func update_best_records(wave: int, level: int, path: String = SAVE_PATH)
 	return updated
 
 
-static func _extract_non_negative_int(source: Dictionary, key: String, fallback: int) -> int:
+static func _extract_positive_int(source: Dictionary, key: String, fallback: int, min_value: int = 1) -> int:
+	var safe_min: int = maxi(min_value, 1)
+	var safe_fallback: int = maxi(fallback, safe_min)
 	if not source.has(key):
-		return fallback
+		return safe_fallback
 
 	var raw_value: Variant = source[key]
 	if raw_value is int:
 		var int_value: int = raw_value
-		if int_value >= 0:
+		if int_value >= safe_min:
 			return int_value
-		push_warning("SaveSystem: Negative value for '%s'; using fallback %d." % [key, fallback])
-		return fallback
+		push_warning(
+			"SaveSystem: Value for '%s' (%d) is below minimum %d; using fallback %d."
+			% [key, int_value, safe_min, safe_fallback]
+		)
+		return safe_fallback
 
 	if raw_value is float:
 		var float_value: float = raw_value
-		if not is_nan(float_value) and not is_inf(float_value) and float_value >= 0.0 and is_equal_approx(float_value, roundf(float_value)):
-			return int(roundf(float_value))
-		push_warning("SaveSystem: Invalid numeric value for '%s'; using fallback %d." % [key, fallback])
-		return fallback
+		if (
+			not is_nan(float_value)
+			and not is_inf(float_value)
+			and float_value >= float(safe_min)
+			and is_equal_approx(float_value, roundf(float_value))
+		):
+			var rounded_value: int = int(roundf(float_value))
+			if rounded_value >= safe_min:
+				return rounded_value
+		push_warning("SaveSystem: Invalid numeric value for '%s'; using fallback %d." % [key, safe_fallback])
+		return safe_fallback
 
-	push_warning("SaveSystem: Unexpected type for '%s'; using fallback %d." % [key, fallback])
-	return fallback
+	push_warning("SaveSystem: Unexpected type for '%s'; using fallback %d." % [key, safe_fallback])
+	return safe_fallback

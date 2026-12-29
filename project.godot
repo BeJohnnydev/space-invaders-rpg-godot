@@ -17,7 +17,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 
-RunState="*uid://bt1pni17qkpad"
+RunState="*res://scripts/core/RunState.gd"
 
 [display]
 

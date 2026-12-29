@@ -54,6 +54,8 @@ func _sync_damage_from_run_state() -> void:
 		push_warning("Bullet: RunState autoload is unavailable; using base damage.")
 
 func _on_area_entered(area: Area2D) -> void:
+	if is_queued_for_deletion():
+		return
 	if not is_instance_valid(area) or area.is_queued_for_deletion():
 		return
 	if area.is_in_group("enemies"):
