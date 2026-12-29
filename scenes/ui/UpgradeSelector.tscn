@@ -1,0 +1,97 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/UpgradeSelector.gd" id="1_upgrade_selector"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_modal_panel"]
+content_margin_left = 36.0
+content_margin_top = 40.0
+content_margin_right = 36.0
+content_margin_bottom = 40.0
+bg_color = Color(0.08, 0.11, 0.18, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.35, 0.65, 1, 0.85)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[node name="UpgradeSelector" type="CanvasLayer" node_paths=PackedStringArray("panel_root", "title_label", "option_buttons")]
+process_mode = 3
+layer = 10
+visible = false
+script = ExtResource("1_upgrade_selector")
+panel_root = NodePath("PanelRoot")
+title_label = NodePath("PanelRoot/CenterMargin/DialogPanel/DialogVBox/TitleLabel")
+option_buttons = [NodePath("PanelRoot/CenterMargin/DialogPanel/DialogVBox/OptionsVBox/OptionButton1"), NodePath("PanelRoot/CenterMargin/DialogPanel/DialogVBox/OptionsVBox/OptionButton2"), NodePath("PanelRoot/CenterMargin/DialogPanel/DialogVBox/OptionsVBox/OptionButton3")]
+
+[node name="PanelRoot" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Backdrop" type="ColorRect" parent="PanelRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.04, 0.08, 0.72)
+
+[node name="CenterMargin" type="MarginContainer" parent="PanelRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 56
+theme_override_constants/margin_top = 120
+theme_override_constants/margin_right = 56
+theme_override_constants/margin_bottom = 120
+
+[node name="DialogPanel" type="PanelContainer" parent="PanelRoot/CenterMargin"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal_panel")
+
+[node name="DialogVBox" type="VBoxContainer" parent="PanelRoot/CenterMargin/DialogPanel"]
+layout_mode = 2
+theme_override_constants/separation = 28
+
+[node name="TitleLabel" type="Label" parent="PanelRoot/CenterMargin/DialogPanel/DialogVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 44
+text = "Level 2 - Choose an Upgrade"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="OptionsVBox" type="VBoxContainer" parent="PanelRoot/CenterMargin/DialogPanel/DialogVBox"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="OptionButton1" type="Button" parent="PanelRoot/CenterMargin/DialogPanel/DialogVBox/OptionsVBox"]
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "Fire Rate Up\n+1 Fire Rate Level"
+
+[node name="OptionButton2" type="Button" parent="PanelRoot/CenterMargin/DialogPanel/DialogVBox/OptionsVBox"]
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "Bullet Damage Up\n+5 Bullet Damage"
+
+[node name="OptionButton3" type="Button" parent="PanelRoot/CenterMargin/DialogPanel/DialogVBox/OptionsVBox"]
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "Max HP & Heal\n+20 Max HP & Heal"

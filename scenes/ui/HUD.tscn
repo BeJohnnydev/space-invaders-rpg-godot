@@ -1,0 +1,146 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/HUD.gd" id="1_hud"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud_panel"]
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+bg_color = Color(0.05, 0.08, 0.14, 0.78)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
+bg_color = Color(0.12, 0.15, 0.22, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_fill"]
+bg_color = Color(0.2, 0.74, 0.36, 0.95)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xp_fill"]
+bg_color = Color(0.24, 0.56, 0.96, 0.95)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="HUD" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "level_label", "xp_bar", "xp_label", "best_record_label", "hp_bar", "hp_label")]
+layer = 1
+script = ExtResource("1_hud")
+wave_label = NodePath("TopMargin/TopPanel/ContentVBox/HeaderRow/WaveLabel")
+level_label = NodePath("TopMargin/TopPanel/ContentVBox/HeaderRow/LevelLabel")
+xp_bar = NodePath("TopMargin/TopPanel/ContentVBox/BarsRow/XpBar")
+xp_label = NodePath("TopMargin/TopPanel/ContentVBox/BarsRow/XpBar/XpLabel")
+best_record_label = NodePath("TopMargin/TopPanel/ContentVBox/HeaderRow/BestRecordLabel")
+hp_bar = NodePath("TopMargin/TopPanel/ContentVBox/BarsRow/HpBar")
+hp_label = NodePath("TopMargin/TopPanel/ContentVBox/BarsRow/HpBar/HpLabel")
+
+[node name="TopMargin" type="MarginContainer" parent="."]
+layout_mode = 3
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 160.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 44
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 8
+
+[node name="TopPanel" type="PanelContainer" parent="TopMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_hud_panel")
+
+[node name="ContentVBox" type="VBoxContainer" parent="TopMargin/TopPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="HeaderRow" type="HBoxContainer" parent="TopMargin/TopPanel/ContentVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="WaveLabel" type="Label" parent="TopMargin/TopPanel/ContentVBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_font_sizes/font_size = 28
+text = "Wave 1"
+
+[node name="LevelLabel" type="Label" parent="TopMargin/TopPanel/ContentVBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_font_sizes/font_size = 28
+text = "Lv. 1"
+horizontal_alignment = 1
+
+[node name="BestRecordLabel" type="Label" parent="TopMargin/TopPanel/ContentVBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_font_sizes/font_size = 24
+text = "Best W1 / Lv.1"
+horizontal_alignment = 2
+
+[node name="BarsRow" type="HBoxContainer" parent="TopMargin/TopPanel/ContentVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="HpBar" type="ProgressBar" parent="TopMargin/TopPanel/ContentVBox/BarsRow"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_fill")
+value = 100.0
+show_percentage = false
+
+[node name="HpLabel" type="Label" parent="TopMargin/TopPanel/ContentVBox/BarsRow/HpBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 22
+text = "HP 100 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="XpBar" type="ProgressBar" parent="TopMargin/TopPanel/ContentVBox/BarsRow"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_xp_fill")
+show_percentage = false
+
+[node name="XpLabel" type="Label" parent="TopMargin/TopPanel/ContentVBox/BarsRow/XpBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 22
+text = "XP 0 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1
