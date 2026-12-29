@@ -22,3 +22,5 @@ shape = SubResource("RectangleShape2D_ec8i2")
 
 [node name="Muzzle" type="Marker2D" parent="." unique_id=497497457]
 position = Vector2(0, -50)
+
+[node name="ShootTimer" type="Timer" parent="." unique_id=1044832767]
