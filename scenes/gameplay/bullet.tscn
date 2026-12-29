@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://cu0qmjlhkx81k"]
+
+[ext_resource type="Script" uid="uid://brmh3ym8wjhki" path="res://scripts/entities/Bullet.gd" id="1_ihgv0"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_7p8th"]
+size = Vector2(12, 32)
+
+[node name="Bullet" type="Area2D" unique_id=998810472]
+script = ExtResource("1_ihgv0")
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=1865056961]
+offset_left = -6.0
+offset_top = -16.0
+offset_right = 6.0
+offset_bottom = 16.0
+color = Color(1, 0.99885696, 0, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=567323319]
+shape = SubResource("RectangleShape2D_7p8th")
+
+[node name="VisibleOnScreenNotifier2D" type="VisibleOnScreenNotifier2D" parent="." unique_id=1242993398]

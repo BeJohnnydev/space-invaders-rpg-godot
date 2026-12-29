@@ -1,3 +1,14 @@
 [gd_scene format=3 uid="uid://ce6xgl63ruyi3"]
 
+[ext_resource type="PackedScene" uid="uid://dbnf4vj0biuii" path="res://scenes/gameplay/Player.tscn" id="1_u1xfj"]
+[ext_resource type="Script" uid="uid://bptpu5mxhwukq" path="res://scenes/main/WaveManager.gd" id="2_nha0i"]
+[ext_resource type="PackedScene" uid="uid://ddlxfdeocsryr" path="res://scenes/gameplay/Enemy.tscn" id="3_q24mn"]
+
 [node name="Main" type="Node2D" unique_id=1882205065]
+
+[node name="Player" parent="." unique_id=1722794506 instance=ExtResource("1_u1xfj")]
+position = Vector2(540, 1650)
+
+[node name="WaveManager" type="Node2D" parent="." unique_id=428179851 groups=["enemies"]]
+script = ExtResource("2_nha0i")
+enemy_scene = ExtResource("3_q24mn")
