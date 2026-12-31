@@ -5,8 +5,14 @@
 [ext_resource type="PackedScene" uid="uid://ddlxfdeocsryr" path="res://scenes/gameplay/Enemy.tscn" id="3_q24mn"]
 [ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="4_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/UpgradeSelector.tscn" id="5_upgrade_selector"]
+[ext_resource type="Script" path="res://scenes/main/Main.gd" id="6_main"]
 
-[node name="Main" type="Node2D" unique_id=1882205065]
+[node name="Main" type="Node2D" unique_id=1882205065 node_paths=PackedStringArray("player", "wave_manager", "hud", "upgrade_selector")]
+script = ExtResource("6_main")
+player = NodePath("Player")
+wave_manager = NodePath("WaveManager")
+hud = NodePath("HUD")
+upgrade_selector = NodePath("UpgradeSelector")
 
 [node name="Player" parent="." unique_id=1722794506 instance=ExtResource("1_u1xfj")]
 position = Vector2(540, 1650)

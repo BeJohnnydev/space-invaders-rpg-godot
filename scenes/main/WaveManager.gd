@@ -7,6 +7,8 @@ const RUN_STATE_NODE_NAME: String = "RunState"
 const AUDIO_MANAGER_NODE_NAME: String = "AudioManager"
 const COMBAT_FEEDBACK_NODE_NAME: String = "CombatFeedback"
 
+signal lose_line_reached()
+
 @export var enemy_scene: PackedScene
 @export var columns: int = 5
 @export var rows: int = 3
@@ -165,16 +167,19 @@ func _physics_process(delta: float) -> void:
 		if enemy.position.y >= lose_y_limit:
 			_is_reloading = true
 			print("GAME OVER - Enemies reached the player!")
-			var run_state: RunStateScript = _get_run_state()
-			if run_state != null:
-				run_state.reset_run()
+			if lose_line_reached.get_connections().size() > 0:
+				lose_line_reached.emit()
 			else:
-				var combat_feedback: CombatFeedbackScript = _get_combat_feedback()
-				if combat_feedback != null:
-					combat_feedback.reset_feedback()
-			var tree: SceneTree = get_tree()
-			if tree != null:
-				tree.reload_current_scene()
+				var run_state: RunStateScript = _get_run_state()
+				if run_state != null:
+					run_state.reset_run()
+				else:
+					var combat_feedback: CombatFeedbackScript = _get_combat_feedback()
+					if combat_feedback != null:
+						combat_feedback.reset_feedback()
+				var tree: SceneTree = get_tree()
+				if tree != null:
+					tree.reload_current_scene()
 			return
 
 	if hit_edge:
@@ -199,6 +204,7 @@ func _on_enemy_died(xp: int, enemy_position: Vector2) -> void:
 
 	var run_state: RunStateScript = _get_run_state()
 	if run_state != null:
+		run_state.record_enemy_defeated()
 		run_state.add_xp(xp)
 	else:
 		push_warning("WaveManager: RunState autoload is unavailable; cannot grant %d XP." % xp)

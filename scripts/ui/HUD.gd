@@ -4,6 +4,15 @@ const RunStateScript = preload("res://scripts/core/RunState.gd")
 const PlayerScript = preload("res://scenes/gameplay/Player.gd")
 const RUN_STATE_NODE_NAME: String = "RunState"
 
+const PAUSE_ICON_TEXT: String = "||"
+const RESUME_ICON_TEXT: String = ">"
+
+signal pause_requested()
+signal resume_requested()
+signal restart_requested()
+signal main_menu_requested()
+signal back_requested()
+
 @export var wave_label: Label = null
 @export var level_label: Label = null
 @export var xp_bar: Range = null # Accepts ProgressBar or TextureProgressBar
@@ -12,21 +21,49 @@ const RUN_STATE_NODE_NAME: String = "RunState"
 @export var hp_bar: Range = null # Accepts ProgressBar or TextureProgressBar
 @export var hp_label: Label = null
 @export var player: Area2D = null
+@export var pause_button: Button = null
+@export var pause_overlay: Control = null
+@export var resume_button: Button = null
+@export var restart_button: Button = null
+@export var main_menu_button: Button = null
 
 var _run_state: RunStateScript = null
 var _player: PlayerScript = null
+var _is_paused: bool = false
+var _paused_locally: bool = false
 
 
 func _ready() -> void:
+	# Keep pause toggle and pause overlay buttons interactive while SceneTree is paused.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_resolve_node_references()
 	_connect_run_state()
 	_connect_player()
+	_connect_pause_controls()
+	set_pause_state(false)
 	refresh_display()
 
 
 func _exit_tree() -> void:
 	_disconnect_run_state()
 	_disconnect_player()
+	_disconnect_pause_controls()
+	if _paused_locally:
+		var tree: SceneTree = get_tree()
+		if tree != null:
+			tree.paused = false
+		_paused_locally = false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel") and not event.is_echo():
+		var viewport: Viewport = get_viewport()
+		if viewport != null:
+			viewport.set_input_as_handled()
+		if back_requested.get_connections().size() > 0:
+			back_requested.emit()
+		else:
+			_toggle_pause_action()
 
 
 func refresh_display() -> void:
@@ -39,6 +76,23 @@ func refresh_display() -> void:
 
 	if is_instance_valid(_player):
 		_update_hp_display(_player.current_hp, _player.max_hp)
+
+
+func set_pause_state(is_paused: bool) -> void:
+	_is_paused = is_paused
+	if is_instance_valid(pause_overlay):
+		pause_overlay.visible = _is_paused
+	if is_instance_valid(pause_button):
+		pause_button.text = RESUME_ICON_TEXT if _is_paused else PAUSE_ICON_TEXT
+
+
+func is_pause_overlay_visible() -> bool:
+	return _is_paused
+
+
+func set_pause_button_enabled(enabled: bool) -> void:
+	if is_instance_valid(pause_button):
+		pause_button.disabled = not enabled
 
 
 func _resolve_node_references() -> void:
@@ -56,6 +110,16 @@ func _resolve_node_references() -> void:
 		hp_bar = _find_optional_range("HpBar")
 	if hp_label == null:
 		hp_label = _find_optional_label("HpLabel")
+	if pause_button == null:
+		pause_button = _find_optional_button("PauseButton")
+	if pause_overlay == null:
+		pause_overlay = _find_optional_control("PauseOverlay")
+	if resume_button == null:
+		resume_button = _find_optional_button("ResumeButton")
+	if restart_button == null:
+		restart_button = _find_optional_button("RestartButton")
+	if main_menu_button == null:
+		main_menu_button = _find_optional_button("MainMenuButton")
 	if player == null:
 		var parent_node: Node = get_parent()
 		if is_instance_valid(parent_node):
@@ -76,6 +140,81 @@ func _find_optional_range(node_name: String) -> Range:
 	if is_instance_valid(found) and found is Range:
 		return found as Range
 	return null
+
+
+func _find_optional_button(node_name: String) -> Button:
+	var found: Node = find_child(node_name, true, false)
+	if is_instance_valid(found) and found is Button:
+		return found as Button
+	return null
+
+
+func _find_optional_control(node_name: String) -> Control:
+	var found: Node = find_child(node_name, true, false)
+	if is_instance_valid(found) and found is Control:
+		return found as Control
+	return null
+
+
+func _connect_pause_controls() -> void:
+	if is_instance_valid(pause_button) and not pause_button.pressed.is_connected(_on_pause_button_pressed):
+		pause_button.pressed.connect(_on_pause_button_pressed)
+	if is_instance_valid(resume_button) and not resume_button.pressed.is_connected(_on_resume_button_pressed):
+		resume_button.pressed.connect(_on_resume_button_pressed)
+	if is_instance_valid(restart_button) and not restart_button.pressed.is_connected(_on_restart_button_pressed):
+		restart_button.pressed.connect(_on_restart_button_pressed)
+	if is_instance_valid(main_menu_button) and not main_menu_button.pressed.is_connected(_on_main_menu_button_pressed):
+		main_menu_button.pressed.connect(_on_main_menu_button_pressed)
+
+
+func _disconnect_pause_controls() -> void:
+	if is_instance_valid(pause_button) and pause_button.pressed.is_connected(_on_pause_button_pressed):
+		pause_button.pressed.disconnect(_on_pause_button_pressed)
+	if is_instance_valid(resume_button) and resume_button.pressed.is_connected(_on_resume_button_pressed):
+		resume_button.pressed.disconnect(_on_resume_button_pressed)
+	if is_instance_valid(restart_button) and restart_button.pressed.is_connected(_on_restart_button_pressed):
+		restart_button.pressed.disconnect(_on_restart_button_pressed)
+	if is_instance_valid(main_menu_button) and main_menu_button.pressed.is_connected(_on_main_menu_button_pressed):
+		main_menu_button.pressed.disconnect(_on_main_menu_button_pressed)
+
+
+func _on_pause_button_pressed() -> void:
+	_toggle_pause_action()
+
+
+func _toggle_pause_action() -> void:
+	if _is_paused:
+		_on_resume_button_pressed()
+		return
+
+	if pause_requested.get_connections().size() > 0:
+		pause_requested.emit()
+	else:
+		# Standalone fallback when HUD is run without Main.gd coordinator.
+		var tree: SceneTree = get_tree()
+		if tree != null and not tree.paused:
+			tree.paused = true
+			_paused_locally = true
+			set_pause_state(true)
+
+
+func _on_resume_button_pressed() -> void:
+	if resume_requested.get_connections().size() > 0:
+		resume_requested.emit()
+	elif _paused_locally:
+		var tree: SceneTree = get_tree()
+		if tree != null:
+			tree.paused = false
+		_paused_locally = false
+		set_pause_state(false)
+
+
+func _on_restart_button_pressed() -> void:
+	restart_requested.emit()
+
+
+func _on_main_menu_button_pressed() -> void:
+	main_menu_requested.emit()
 
 
 func _get_run_state() -> RunStateScript:

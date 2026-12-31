@@ -6,6 +6,8 @@ const RUN_STATE_NODE_NAME: String = "RunState"
 const AUDIO_MANAGER_NODE_NAME: String = "AudioManager"
 
 signal upgrade_selected(upgrade_id: String)
+signal opened(target_level: int)
+signal closed()
 
 
 class UpgradeOption extends RefCounted:
@@ -86,6 +88,7 @@ func open_for_level(new_level: int) -> void:
 	_set_selector_visible(true)
 	_pause_gameplay()
 	_play_sfx(AudioManagerScript.SFX_LEVEL_UP)
+	opened.emit(_active_level)
 
 
 func close() -> void:
@@ -237,6 +240,8 @@ func _connect_run_state() -> void:
 		run_state.level_up.connect(_on_run_state_level_up)
 	if not run_state.xp_changed.is_connected(_on_run_state_xp_changed):
 		run_state.xp_changed.connect(_on_run_state_xp_changed)
+	if not run_state.run_reset.is_connected(_on_run_state_reset):
+		run_state.run_reset.connect(_on_run_state_reset)
 
 
 func _disconnect_run_state() -> void:
@@ -245,6 +250,8 @@ func _disconnect_run_state() -> void:
 			_run_state.level_up.disconnect(_on_run_state_level_up)
 		if _run_state.xp_changed.is_connected(_on_run_state_xp_changed):
 			_run_state.xp_changed.disconnect(_on_run_state_xp_changed)
+		if _run_state.run_reset.is_connected(_on_run_state_reset):
+			_run_state.run_reset.disconnect(_on_run_state_reset)
 	_run_state = null
 
 
@@ -256,6 +263,11 @@ func _on_run_state_xp_changed(current_xp: int, _xp_required: int, current_level:
 	if current_level < _active_level or (current_level <= 1 and current_xp == 0):
 		_active_level = 1
 		close()
+
+
+func _on_run_state_reset() -> void:
+	_active_level = 1
+	close()
 
 
 func _on_option_button_pressed(upgrade_id: String) -> void:
@@ -288,9 +300,12 @@ func _set_selector_visible(should_show: bool) -> void:
 
 
 func _close_selector() -> void:
+	var was_open: bool = _is_open
 	_is_open = false
 	_set_selector_visible(false)
 	_unpause_gameplay()
+	if was_open:
+		closed.emit()
 
 
 func _pause_gameplay() -> void:

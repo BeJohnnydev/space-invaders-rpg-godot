@@ -287,7 +287,22 @@ func _update_shoot_timer_interval() -> void:
 	if not shoot_timer.is_stopped() and shoot_timer.time_left > effective_interval:
 		shoot_timer.start(effective_interval)
 
+func _notification(what: int) -> void:
+	if (
+		what == NOTIFICATION_PAUSED
+		or what == NOTIFICATION_APPLICATION_PAUSED
+		or what == NOTIFICATION_APPLICATION_FOCUS_OUT
+	):
+		_is_dragging = false
+
 func _input(event: InputEvent) -> void:
+	# Always clear drag state on finger release even if lifted over a UI Control.
+	if event is InputEventScreenTouch:
+		var touch_event: InputEventScreenTouch = event as InputEventScreenTouch
+		if not touch_event.pressed:
+			_is_dragging = false
+
+func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch_event: InputEventScreenTouch = event as InputEventScreenTouch
 		_is_dragging = touch_event.pressed

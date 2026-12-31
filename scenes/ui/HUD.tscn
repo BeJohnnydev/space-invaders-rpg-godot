@@ -35,7 +35,32 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
-[node name="HUD" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "level_label", "xp_bar", "xp_label", "best_record_label", "hp_bar", "hp_label")]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_btn"]
+bg_color = Color(0.12, 0.17, 0.28, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.32, 0.48, 0.72, 0.9)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_card"]
+bg_color = Color(0.07, 0.09, 0.16, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.32, 0.56, 0.92, 0.95)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[node name="HUD" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "level_label", "xp_bar", "xp_label", "best_record_label", "hp_bar", "hp_label", "pause_button", "pause_overlay", "resume_button", "restart_button", "main_menu_button")]
+process_mode = 3
 layer = 10
 script = ExtResource("1_hud")
 wave_label = NodePath("HudRoot/TopPanel/InnerMargin/Layout/HeaderRow/WaveLabel")
@@ -45,12 +70,101 @@ xp_label = NodePath("HudRoot/TopPanel/InnerMargin/Layout/BarsRow/XpSection/XpLab
 best_record_label = NodePath("HudRoot/TopPanel/InnerMargin/Layout/HeaderRow/BestRecordLabel")
 hp_bar = NodePath("HudRoot/TopPanel/InnerMargin/Layout/BarsRow/HpSection/HpBar")
 hp_label = NodePath("HudRoot/TopPanel/InnerMargin/Layout/BarsRow/HpSection/HpLabel")
+pause_button = NodePath("HudRoot/TopPanel/InnerMargin/Layout/HeaderRow/PauseButton")
+pause_overlay = NodePath("PauseOverlay")
+resume_button = NodePath("PauseOverlay/CenterContainer/CardPanel/CardMargin/CardLayout/ResumeButton")
+restart_button = NodePath("PauseOverlay/CenterContainer/CardPanel/CardMargin/CardLayout/RestartButton")
+main_menu_button = NodePath("PauseOverlay/CenterContainer/CardPanel/CardMargin/CardLayout/MainMenuButton")
+
+[node name="PauseOverlay" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="Backdrop" type="ColorRect" parent="PauseOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.03, 0.04, 0.08, 0.74)
+
+[node name="CenterContainer" type="CenterContainer" parent="PauseOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="CardPanel" type="PanelContainer" parent="PauseOverlay/CenterContainer"]
+custom_minimum_size = Vector2(820, 0)
+layout_mode = 2
+mouse_filter = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_pause_card")
+
+[node name="CardMargin" type="MarginContainer" parent="PauseOverlay/CenterContainer/CardPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 44
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 44
+
+[node name="CardLayout" type="VBoxContainer" parent="PauseOverlay/CenterContainer/CardPanel/CardMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 24
+
+[node name="PauseTitleLabel" type="Label" parent="PauseOverlay/CenterContainer/CardPanel/CardMargin/CardLayout"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 48
+text = "PAUSED"
+horizontal_alignment = 1
+
+[node name="PauseSubtitleLabel" type="Label" parent="PauseOverlay/CenterContainer/CardPanel/CardMargin/CardLayout"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.76, 0.82, 0.92, 1)
+theme_override_font_sizes/font_size = 24
+text = "Tap Resume or Back to continue"
+horizontal_alignment = 1
+
+[node name="ResumeButton" type="Button" parent="PauseOverlay/CenterContainer/CardPanel/CardMargin/CardLayout"]
+custom_minimum_size = Vector2(0, 116)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 34
+text = "Resume"
+
+[node name="RestartButton" type="Button" parent="PauseOverlay/CenterContainer/CardPanel/CardMargin/CardLayout"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 30
+text = "Restart Run"
+
+[node name="MainMenuButton" type="Button" parent="PauseOverlay/CenterContainer/CardPanel/CardMargin/CardLayout"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 30
+text = "Main Menu"
 
 [node name="HudRoot" type="MarginContainer" parent="."]
 layout_mode = 3
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 172.0
+offset_bottom = 178.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_override_constants/margin_left = 24
@@ -100,9 +214,17 @@ horizontal_alignment = 1
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 24
 text = "Best W1 / Lv.1"
 horizontal_alignment = 2
+
+[node name="PauseButton" type="Button" parent="HudRoot/TopPanel/InnerMargin/Layout/HeaderRow"]
+custom_minimum_size = Vector2(68, 52)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 24
+theme_override_styles/normal = SubResource("StyleBoxFlat_pause_btn")
+text = "||"
 
 [node name="BarsRow" type="HBoxContainer" parent="HudRoot/TopPanel/InnerMargin/Layout"]
 layout_mode = 2
