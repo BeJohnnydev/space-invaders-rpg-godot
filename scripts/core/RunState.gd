@@ -4,6 +4,7 @@ signal xp_changed(current_xp: int, xp_required: int, level: int)
 signal level_up(new_level: int)
 signal wave_changed(new_wave: int)
 signal stats_updated()
+signal run_reset()
 
 const INITIAL_XP_TO_NEXT_LEVEL: int = 100
 const XP_INCREMENT_PER_LEVEL: int = 50
@@ -46,6 +47,7 @@ func reset_run() -> void:
 	xp_changed.emit(xp, xp_to_next_level, level)
 	wave_changed.emit(wave)
 	stats_updated.emit()
+	run_reset.emit()
 
 
 func add_xp(amount: int) -> void:

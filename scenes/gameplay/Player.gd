@@ -2,9 +2,13 @@ extends Area2D
 
 const RunStateScript = preload("res://scripts/core/RunState.gd")
 const AudioManagerScript = preload("res://autoload/AudioManager.gd")
+const CombatFeedbackScript = preload("res://autoload/CombatFeedback.gd")
+const HIT_FLASH_SHADER: Shader = preload("res://shaders/hit_flash.gdshader")
 const RUN_STATE_NODE_NAME: String = "RunState"
 const AUDIO_MANAGER_NODE_NAME: String = "AudioManager"
+const COMBAT_FEEDBACK_NODE_NAME: String = "CombatFeedback"
 
+signal damaged(amount: int, current_hp: int, max_hp: int)
 signal health_changed(current_hp: int, max_hp: int)
 signal died()
 
@@ -15,6 +19,9 @@ signal died()
 @export var base_max_hp: int = 100
 @export var side_margin: float = 50.0
 @export var touch_y_offset: float = 140.0 # Reserved for future vertical touch offset
+@export var visual_node: CanvasItem = null
+@export_range(0.02, 0.4, 0.01) var hit_flash_duration: float = 0.1
+@export var hit_flash_color: Color = Color(1.0, 0.85, 0.85, 1.0)
 
 @onready var shoot_timer: Timer = get_node_or_null("ShootTimer") as Timer
 @onready var muzzle: Marker2D = get_node_or_null("Muzzle") as Marker2D
@@ -29,6 +36,10 @@ var _fire_rate_level: int = 0
 var _max_hp_bonus: int = 0
 var _run_state: RunStateScript = null
 var _audio_manager: AudioManagerScript = null
+var _combat_feedback: CombatFeedbackScript = null
+var _base_modulate: Color = Color(1.0, 1.0, 1.0, 1.0)
+var _flash_material: ShaderMaterial = null
+var _flash_tween: Tween = null
 
 func _ready() -> void:
 	_screen_width = get_viewport_rect().size.x
@@ -43,14 +54,18 @@ func _ready() -> void:
 	if muzzle == null:
 		push_warning("Player: Muzzle node not found. Falling back to Player position.")
 
+	_resolve_visual_node()
+	_setup_hit_flash_material()
 	_connect_run_state()
 	_apply_run_state_modifiers(true)
 
 func _exit_tree() -> void:
+	_reset_hit_flash()
 	if is_instance_valid(_run_state) and _run_state.stats_updated.is_connected(_on_run_state_stats_updated):
 		_run_state.stats_updated.disconnect(_on_run_state_stats_updated)
 	_run_state = null
 	_audio_manager = null
+	_combat_feedback = null
 
 func get_effective_fire_interval() -> float:
 	var clamped_min: float = maxf(min_fire_interval, 0.05)
@@ -66,6 +81,21 @@ func take_damage(amount: int) -> void:
 		return
 
 	current_hp = maxi(current_hp - amount, 0)
+
+	var audio_manager: AudioManagerScript = _get_audio_manager()
+	if audio_manager != null:
+		audio_manager.play_sfx(AudioManagerScript.SFX_PLAYER_DAMAGE)
+
+	var combat_feedback: CombatFeedbackScript = _get_combat_feedback()
+	if combat_feedback != null:
+		combat_feedback.play_player_damage(global_position)
+
+	if current_hp > 0:
+		_play_hit_flash()
+	else:
+		_reset_hit_flash()
+
+	damaged.emit(amount, current_hp, max_hp)
 	health_changed.emit(current_hp, max_hp)
 	if current_hp <= 0:
 		if is_instance_valid(shoot_timer):
@@ -95,6 +125,95 @@ func _get_audio_manager() -> AudioManagerScript:
 		_audio_manager = audio_node as AudioManagerScript
 		return _audio_manager
 	return null
+
+func _get_combat_feedback() -> CombatFeedbackScript:
+	if is_instance_valid(_combat_feedback):
+		return _combat_feedback
+	var tree: SceneTree = get_tree()
+	if tree == null or tree.root == null:
+		return null
+	var feedback_node: Node = tree.root.get_node_or_null(COMBAT_FEEDBACK_NODE_NAME)
+	if is_instance_valid(feedback_node) and feedback_node is CombatFeedbackScript:
+		_combat_feedback = feedback_node as CombatFeedbackScript
+		return _combat_feedback
+	return null
+
+func _resolve_visual_node() -> void:
+	if not is_instance_valid(visual_node):
+		var color_rect: Node = get_node_or_null("ColorRect")
+		if is_instance_valid(color_rect) and color_rect is CanvasItem:
+			visual_node = color_rect as CanvasItem
+		else:
+			var sprite: Node = get_node_or_null("Sprite2D")
+			if is_instance_valid(sprite) and sprite is CanvasItem:
+				visual_node = sprite as CanvasItem
+			else:
+				var animated_sprite: Node = get_node_or_null("AnimatedSprite2D")
+				if is_instance_valid(animated_sprite) and animated_sprite is CanvasItem:
+					visual_node = animated_sprite as CanvasItem
+
+	if is_instance_valid(visual_node):
+		_base_modulate = visual_node.modulate
+	else:
+		push_warning("Player: No visual CanvasItem node found (expected ColorRect, Sprite2D, or visual_node export); hit-flash disabled.")
+
+func _setup_hit_flash_material() -> void:
+	if not is_instance_valid(visual_node):
+		return
+
+	if visual_node.material == null:
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = HIT_FLASH_SHADER
+		mat.set_shader_parameter(&"flash_color", hit_flash_color)
+		mat.set_shader_parameter(&"flash_amount", 0.0)
+		visual_node.material = mat
+		_flash_material = mat
+	elif visual_node.material is ShaderMaterial:
+		var existing: ShaderMaterial = visual_node.material as ShaderMaterial
+		if existing.shader == HIT_FLASH_SHADER:
+			var unique_mat: ShaderMaterial = existing.duplicate() as ShaderMaterial
+			if unique_mat != null:
+				unique_mat.set_shader_parameter(&"flash_color", hit_flash_color)
+				unique_mat.set_shader_parameter(&"flash_amount", 0.0)
+				visual_node.material = unique_mat
+				_flash_material = unique_mat
+
+func _play_hit_flash() -> void:
+	if not is_inside_tree() or not is_instance_valid(visual_node):
+		return
+
+	var combat_feedback: CombatFeedbackScript = _get_combat_feedback()
+	if combat_feedback != null and not combat_feedback.is_hit_flash_enabled():
+		return
+
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	_flash_tween = null
+
+	var duration: float = maxf(hit_flash_duration, 0.02)
+	if _flash_material != null:
+		_flash_material.set_shader_parameter(&"flash_color", hit_flash_color)
+		_flash_material.set_shader_parameter(&"flash_amount", 1.0)
+		_flash_tween = create_tween()
+		_flash_tween.tween_method(_set_flash_amount, 1.0, 0.0, duration)
+	else:
+		visual_node.modulate = Color(2.0, 2.0, 2.0, _base_modulate.a)
+		_flash_tween = create_tween()
+		_flash_tween.tween_property(visual_node, "modulate", _base_modulate, duration)
+
+func _set_flash_amount(value: float) -> void:
+	if _flash_material != null:
+		_flash_material.set_shader_parameter(&"flash_amount", clampf(value, 0.0, 1.0))
+
+func _reset_hit_flash() -> void:
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	_flash_tween = null
+
+	if _flash_material != null:
+		_flash_material.set_shader_parameter(&"flash_amount", 0.0)
+	if is_instance_valid(visual_node):
+		visual_node.modulate = _base_modulate
 
 func _connect_run_state() -> void:
 	var run_state: RunStateScript = _get_run_state()

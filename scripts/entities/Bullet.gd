@@ -1,6 +1,7 @@
 extends Area2D
 
 const RunStateScript = preload("res://scripts/core/RunState.gd")
+const EnemyScript = preload("res://scenes/gameplay/Enemy.gd")
 const RUN_STATE_NODE_NAME: String = "RunState"
 
 @export var speed: float = 1200.0
@@ -59,7 +60,9 @@ func _on_area_entered(area: Area2D) -> void:
 	if not is_instance_valid(area) or area.is_queued_for_deletion():
 		return
 	if area.is_in_group("enemies"):
-		if area.has_method("take_damage"):
+		if area is EnemyScript:
+			(area as EnemyScript).take_damage(get_effective_damage(), global_position)
+		elif area.has_method("take_damage"):
 			area.call("take_damage", get_effective_damage())
 		queue_free()
 

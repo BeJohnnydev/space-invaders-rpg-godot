@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 
 RunState="*res://scripts/core/RunState.gd"
 AudioManager="*res://autoload/AudioManager.gd"
+CombatFeedback="*res://autoload/CombatFeedback.gd"
 
 [display]
 
