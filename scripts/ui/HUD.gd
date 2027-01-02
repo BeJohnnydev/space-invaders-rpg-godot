@@ -55,6 +55,15 @@ func _exit_tree() -> void:
 		_paused_locally = false
 
 
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		var touch_event: InputEventScreenTouch = event as InputEventScreenTouch
+		if touch_event.pressed and _is_point_over_pause_button(touch_event.position):
+			var viewport: Viewport = get_viewport()
+			if viewport != null:
+				viewport.set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel") and not event.is_echo():
 		var viewport: Viewport = get_viewport()
@@ -93,6 +102,13 @@ func is_pause_overlay_visible() -> bool:
 func set_pause_button_enabled(enabled: bool) -> void:
 	if is_instance_valid(pause_button):
 		pause_button.disabled = not enabled
+
+
+func _is_point_over_pause_button(screen_position: Vector2) -> bool:
+	if not visible or not is_instance_valid(pause_button) or not pause_button.is_visible_in_tree():
+		return false
+	var local_position: Vector2 = pause_button.get_global_transform_with_canvas().affine_inverse() * screen_position
+	return Rect2(Vector2.ZERO, pause_button.size).has_point(local_position)
 
 
 func _resolve_node_references() -> void:

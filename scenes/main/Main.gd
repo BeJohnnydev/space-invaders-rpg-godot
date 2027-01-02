@@ -47,13 +47,15 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	var selector_was_open: bool = _is_upgrade_selector_open()
+	var should_unpause: bool = _is_manually_paused or _is_transitioning_out
 	_disconnect_scene_signals()
-	if _is_manually_paused:
-		_is_manually_paused = false
-		if not _is_upgrade_selector_open():
-			var tree: SceneTree = get_tree()
-			if tree != null:
-				tree.paused = false
+	_is_manually_paused = false
+	_is_transitioning_out = false
+	if should_unpause and not selector_was_open:
+		var tree: SceneTree = get_tree()
+		if tree != null:
+			tree.paused = false
 	_run_state = null
 	_combat_feedback = null
 
@@ -249,6 +251,7 @@ func _on_hud_restart_requested() -> void:
 
 	var run_state: RunStateScript = _get_run_state()
 	if run_state != null:
+		run_state.finalize_run()
 		run_state.reset_run()
 	else:
 		var combat_feedback: CombatFeedbackScript = _get_combat_feedback()
@@ -320,7 +323,7 @@ func _clear_active_overlays_and_pause() -> void:
 		_hud_controller.set_pause_button_enabled(false)
 	var tree: SceneTree = get_tree()
 	if tree != null:
-		tree.paused = false
+		tree.paused = true
 
 
 func _reload_current_scene_safe() -> void:
@@ -328,27 +331,38 @@ func _reload_current_scene_safe() -> void:
 	if tree == null:
 		_is_transitioning_out = false
 		return
+
+	tree.paused = false
 	var err: Error = tree.reload_current_scene()
 	if err != OK:
 		push_warning("Main: Failed to reload gameplay scene (error %d)." % err)
 		_is_transitioning_out = false
+		if is_instance_valid(_hud_controller):
+			_hud_controller.set_pause_button_enabled(not _is_upgrade_selector_open())
 
 
 func _change_scene_safe(target_path: String) -> void:
+	var tree: SceneTree = get_tree()
 	if target_path.is_empty() or not ResourceLoader.exists(target_path):
 		push_warning("Main: Target scene '%s' does not exist." % target_path)
+		if tree != null:
+			tree.paused = false
 		_is_transitioning_out = false
+		if is_instance_valid(_hud_controller):
+			_hud_controller.set_pause_button_enabled(not _is_upgrade_selector_open())
 		return
 
-	var tree: SceneTree = get_tree()
 	if tree == null:
 		_is_transitioning_out = false
 		return
 
+	tree.paused = false
 	var err: Error = tree.change_scene_to_file(target_path)
 	if err != OK:
 		push_warning("Main: Failed to change scene to '%s' (error %d)." % [target_path, err])
 		_is_transitioning_out = false
+		if is_instance_valid(_hud_controller):
+			_hud_controller.set_pause_button_enabled(not _is_upgrade_selector_open())
 
 
 func _get_run_state() -> RunStateScript:

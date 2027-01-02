@@ -75,6 +75,7 @@ func reset_run() -> void:
 	fire_rate_level = 0
 	max_hp_bonus = 0
 
+	_last_run_summary = null
 	_snapshot_run_baselines()
 
 	xp_changed.emit(xp, xp_to_next_level, level)
